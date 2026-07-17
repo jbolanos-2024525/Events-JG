@@ -6,6 +6,41 @@ export const createRegistration = async (req, res) => {
     const { eventId, usuarioNombre, usuarioCorreo } = req.body;
     const userId = req.userId;
 
+    // Validaciones básicas
+    if (!eventId || !usuarioNombre || !usuarioCorreo) {
+      return res.status(400).json({ message: 'eventId, usuarioNombre y usuarioCorreo son requeridos' });
+    }
+
+    // Validar formato de email
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(usuarioCorreo)) {
+      return res.status(400).json({ message: 'El formato del correo es inválido' });
+    }
+
+    // Validar longitud de campos
+    if (usuarioNombre.trim().length < 2) {
+      return res.status(400).json({ message: 'El nombre debe tener al menos 2 caracteres' });
+    }
+
+    if (usuarioNombre.trim().length > 50) {
+      return res.status(400).json({ message: 'El nombre no puede exceder 50 caracteres' });
+    }
+
+    if (usuarioCorreo.length > 100) {
+      return res.status(400).json({ message: 'El correo no puede exceder 100 caracteres' });
+    }
+
+    // Validar formato de eventId
+    if (!eventId.match(/^[0-9a-fA-F]{24}$/)) {
+      return res.status(400).json({ message: 'El formato del eventId es inválido' });
+    }
+
+    // Verificar si el usuario ya está inscrito en este evento
+    const existingRegistration = await Registration.findOne({ eventId, userId });
+    if (existingRegistration) {
+      return res.status(409).json({ message: 'Ya estás inscrito en este evento' });
+    }
+
     // Verificar si el evento existe y obtener su capacidad
     const eventResponse = await axios.get(`${process.env.EVENTS_SERVICE_URL}/events/${eventId}`);
     const evento = eventResponse.data;
@@ -32,12 +67,23 @@ export const createRegistration = async (req, res) => {
     if (error.response?.status === 404) {
       return res.status(404).json({ message: 'Evento no encontrado' });
     }
+    if (error.code === 11000) {
+      return res.status(409).json({ message: 'Ya existe una inscripción para este evento' });
+    }
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ message: 'Error de validación: ' + error.message });
+    }
     res.status(500).json({ message: 'Error al crear inscripción' });
   }
 };
 
 export const deleteRegistration = async (req, res) => {
   try {
+    // Validar formato de ID
+    if (!req.params.id.match(/^[0-9a-fA-F]{24}$/)) {
+      return res.status(400).json({ message: 'El formato del ID es inválido' });
+    }
+
     const registration = await Registration.findByIdAndDelete(req.params.id);
     if (!registration) {
       return res.status(404).json({ message: 'Inscripción no encontrada' });
