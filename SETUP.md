@@ -80,7 +80,7 @@ pnpm dev
 - Service Registrations: http://localhost:3003/health
 - Frontend: http://localhost:5173 (o el puerto que indique Vite)
 
-## Endpoints Funcionales (Sprint 1)
+## Endpoints Funcionales (Sprint 1 y Sprint 2)
 
 ### Service Auth
 - `POST /auth/register` - Registro de usuarios
@@ -96,17 +96,22 @@ pnpm dev
 - `GET /health` - Health check
 
 ### Service Registrations
-- `POST /registrations` - Crear inscripción (requiere JWT)
+- `POST /registrations` - Crear inscripción (requiere JWT, valida cupos)
 - `DELETE /registrations/:id` - Cancelar inscripción (requiere JWT)
 - `GET /events/available` - Eventos con cupos disponibles (requiere JWT)
 - `GET /events/full` - Eventos con cupo completo (requiere JWT)
 - `GET /events/summary` - Resumen de ocupación de eventos (requiere JWT)
 - `GET /health` - Health check
 
-### Frontend
+### Frontend (Sprint 2)
 - `/register` - Página de registro
 - `/login` - Página de inicio de sesión
 - `/` - Home (protegido, requiere autenticación)
+- `/events` - Lista de eventos con CRUD (protegido)
+- `/events/new` - Crear nuevo evento (protegido)
+- `/events/:id/edit` - Editar evento existente (protegido)
+- `/registrations` - Gestión de inscripciones del usuario (protegido)
+- `/summary` - Resumen de ocupación de eventos (protegido)
 
 ## Notas Importantes
 
@@ -115,3 +120,18 @@ pnpm dev
 - Los JWT se almacenan en localStorage del frontend
 - Las contraseñas se hashean con bcrypt antes de guardar en MongoDB
 - MongoDB debe estar corriendo en localhost:27017
+
+## Sprint 2 - Implementación Completada
+
+### Comunicación entre Servicios
+- **Service-registrations → Service-events**: Cuando service-registrations necesita información de eventos (capacidad, existencia), hace peticiones HTTP usando Axios hacia service-events
+- **Validación de cupos**: Al crear una inscripción, service-registrations:
+  1. Consulta el evento a service-events para obtener su capacidad
+  2. Cuenta las inscripciones actuales en su propia base de datos
+  3. Verifica si hay cupo disponible antes de crear la inscripción
+
+### Validación JWT
+- **Service-events**: Middleware `authMiddleware` verifica el token en el header `Authorization: Bearer <token>` para endpoints protegidos (POST, PUT, DELETE)
+- **Service-registrations**: Middleware `authMiddleware` verifica el token en el header `Authorization: Bearer <token>` para TODOS sus endpoints
+- **Frontend**: Envía el JWT almacenado en localStorage en el header `Authorization` en cada petición a endpoints protegidos
+- **Rutas del frontend**: Componente `ProtectedRoute` verifica si el usuario tiene token antes de permitir acceso a vistas protegidas
