@@ -14,14 +14,37 @@ export const register = async (req, res) => {
       return res.status(400).json({ message: 'Todos los campos son requeridos' });
     }
 
+    // Validar formato de email
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(correo)) {
+      return res.status(400).json({ message: 'El formato del correo es inválido' });
+    }
+
+    // Validar longitud de campos
+    if (nombre.trim().length < 2) {
+      return res.status(400).json({ message: 'El nombre debe tener al menos 2 caracteres' });
+    }
+
+    if (nombre.trim().length > 50) {
+      return res.status(400).json({ message: 'El nombre no puede exceder 50 caracteres' });
+    }
+
+    if (correo.length > 100) {
+      return res.status(400).json({ message: 'El correo no puede exceder 100 caracteres' });
+    }
+
     if (contraseña.length < 6) {
       return res.status(400).json({ message: 'La contraseña debe tener al menos 6 caracteres' });
+    }
+
+    if (contraseña.length > 100) {
+      return res.status(400).json({ message: 'La contraseña no puede exceder 100 caracteres' });
     }
 
     // Verificar si el usuario ya existe
     const existingUser = await User.findOne({ correo });
     if (existingUser) {
-      return res.status(400).json({ message: 'El correo ya está registrado' });
+      return res.status(409).json({ message: 'El correo ya está registrado' });
     }
 
     // Crear usuario
@@ -41,6 +64,9 @@ export const register = async (req, res) => {
     });
   } catch (error) {
     console.error('Error en registro:', error);
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ message: 'Error de validación: ' + error.message });
+    }
     res.status(500).json({ message: 'Error al registrar usuario' });
   }
 };
@@ -52,6 +78,12 @@ export const login = async (req, res) => {
     // Validaciones básicas
     if (!correo || !contraseña) {
       return res.status(400).json({ message: 'Correo y contraseña son requeridos' });
+    }
+
+    // Validar formato de email
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(correo)) {
+      return res.status(400).json({ message: 'El formato del correo es inválido' });
     }
 
     // Buscar usuario
